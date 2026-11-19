@@ -9,7 +9,7 @@ GEN_ARGS ?= --count 2000 --days 3 --with-errors --seed 42
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup up down reset clean ps logs wait init kibana dashboard gen verify demo restart-logstash api api-logs seed test
+.PHONY: help setup up down reset clean ps logs wait init kibana dashboard gen verify demo restart-logstash api api-logs seed test test-integration
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -80,6 +80,9 @@ seed: ## Create the default admin, analyst and user accounts
 
 test: ## Run the backend test suite inside the webapp container
 	$(COMPOSE) exec webapp pytest -q
+
+test-integration: ## Run live-stack integration tests inside the webapp container
+	$(COMPOSE) exec -e RUN_INTEGRATION_TESTS=1 webapp pytest -q -m integration
 
 demo: up wait init kibana gen ## Full demo: start, configure, generate, verify
 	@echo "Waiting for Logstash to ingest the generated logs..."

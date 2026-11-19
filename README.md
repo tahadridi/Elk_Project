@@ -1,46 +1,48 @@
 # Security Monitoring — Laboratoire ELK
 
 Pipeline de collecte, de normalisation et de visualisation de logs de sécurité
-(CSV + JSON) basé sur la stack Elastic : **Elasticsearch, Logstash, Kibana**.
-MongoDB et Redis sont préparés pour les fonctionnalités applicatives des
-prochains sprints.
+(CSV + JSON + TXT) basé sur la stack Elastic : **Elasticsearch, Logstash, Kibana**,
+complété par une API Flask, MongoDB, Redis et une console web.
 
-Le Sprint 2 est implémenté et vérifié : infrastructure Docker Compose,
-ingestion, normalisation ECS, gestion des erreurs et dashboard Kibana.
+Le Sprint 3 (API, authentification, politiques de sécurité) et le Sprint 4
+(interface web, GeoIP City, dashboard enrichi, tests d'intégration) sont
+implémentés et vérifiés.
 
 ## Statut du projet
 
 | Fonctionnalité | État |
 | --- | --- |
 | Stack ELK reproductible avec Docker Compose | Implémenté |
-| Ingestion CSV + JSON | Implémenté |
+| Ingestion CSV + JSON + TXT | Implémenté |
 | Normalisation ECS | Implémenté |
 | Séparation des lignes invalides (`logs-parse-errors-*`) | Implémenté |
-| Dashboard Kibana `Security Overview` | Implémenté |
-| Vérification automatique de l'ingestion | Implémenté |
-| Persistance MongoDB | Prévu |
-| Redis : tentatives de connexion / blocage d'IP | Prévu |
-| API applicative | Prévu |
-| Authentification, rôles et frontend | Prévu |
-| Tests d'intégration et captures finales | Prévu |
-
-Les fonctionnalités marquées **Prévu** ne sont pas encore disponibles.
+| Dashboard Kibana `Security Overview` (12 panneaux) | Implémenté |
+| API Flask / JWT / rôles | Implémenté |
+| MongoDB : utilisateurs, settings, uploads, historique, événements | Implémenté |
+| Redis : rate limiting, cache, révocation JWT, file d'upload | Implémenté |
+| Politique GeoIP | Implémenté |
+| Console web responsive Bootstrap 5 / Chart.js / DataTables.js | Implémenté |
+| Vue sécurité : carte Leaflet, donuts, top IP, timeline, alertes | Implémenté |
+| Tests unitaires et test d'intégration upload → Elasticsearch | Implémenté |
 
 ## Architecture
 
 ```text
-data/input/*.csv  ──> csv-ingest  ──┐
-                                    ├──> normalize ──> logs-security-YYYY.MM.dd
-data/input/*.json ──> json-ingest ──┘              └──> logs-parse-errors-YYYY.MM
+Console web / API  ──> Flask ──> MongoDB / Redis
+        │                      └──> Elasticsearch
+        └──> /data/input ──> csv-ingest / json-ingest / txt-ingest
+                              └──> normalize ──> logs-security-YYYY.MM.dd
+                                             └──> logs-parse-errors-YYYY.MM
 ```
 
-- **Elasticsearch** : stockage et agrégations (`logs-security-*`,
-  `logs-parse-errors-*`).
-- **Logstash** : trois pipelines (`csv-ingest`, `json-ingest`, `normalize`)
-  déclarés dans `infra/logstash/pipelines.yml`.
-- **Kibana** : data view `Security Logs` et dashboard `Security Overview`.
-- **MongoDB** et **Redis** : démarrés pour les prochains sprints, pas encore
-  utilisés par le pipeline.
+- **Elasticsearch** : stockage, recherche, statistiques et état des uploads.
+- **Logstash** : quatre pipelines (`csv-ingest`, `json-ingest`, `txt-ingest`,
+  `normalize`) déclarés dans `infra/logstash/pipelines.yml`.
+- **Kibana** : data views et dashboard `Security Overview` enrichi (timeline,
+  carte GeoIP, top IP, auto-refresh 60 s), intégré par iframe dans la console.
+- **MongoDB** : utilisateurs, paramètres, fichiers, historique et événements.
+- **Redis** : rate limiting, cache de recherche, révocation JWT et file d'upload.
+
 
 ## Prérequis
 
@@ -91,6 +93,12 @@ make verify
 | `make ps` | Affiche l'état des conteneurs. |
 | `make reset` | Arrête la stack, supprime les volumes et les logs générés. |
 | `make demo` | Enchaîne `up`, `wait`, `init`, `kibana`, `gen`, puis `verify`. |
+| `make api` | Rebuild et redémarre le service Flask. |
+| `make api-logs` | Suit les logs du conteneur `webapp`. |
+| `make seed` | Crée les comptes `admin`, `analyst` et `user`. |
+| `make test` | Lance les tests unitaires dans `webapp`. |
+| `make test-integration` | Lance le test live upload → Elasticsearch. |
+| `python3 scripts/smoke_ui.py` | Teste l'UI dans Playwright et produit les captures. |
 
 Variables utiles :
 
@@ -103,6 +111,9 @@ make verify ES_URL=http://localhost:9200
 
 | Service | URL / port |
 | --- | --- |
+| Console web | <http://localhost:8000/> |
+| Documentation API | <http://localhost:8000/api/v1/docs> |
+| Health | <http://localhost:8000/health> |
 | Kibana | <http://localhost:5601> |
 | Elasticsearch | <http://localhost:9200> |
 | API Logstash | <http://localhost:9600> |
@@ -123,6 +134,29 @@ Après `make demo` avec les paramètres par défaut :
 - `make verify` se termine par :
   `RESULT: OK - Sprint 2 ingestion verified`.
 
+### Validation navigateur
+
+Le smoke Playwright couvre login, dashboard, vue sécurité (carte + 4 graphiques
++ alertes), upload via l'UI, recherche, Détails, historique, Kibana, 404 et
+absence d'erreurs JavaScript :
+
+```bash
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python scripts/smoke_ui.py
+```
+
+Si Chromium n'est pas utilisable, un Chrome existant peut être réutilisé :
+
+```bash
+SMOKE_CHROME_PATH="/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" \
+  python3 scripts/smoke_ui.py
+```
+
+Les captures sont dans `docs/livrables/sprint-4/captures/` (dont
+`security-overview-desktop.png`) et le rapport dans
+`docs/livrables/sprint-4/sprint-4-rapport.md`.
+
 ## Structure du dépôt
 
 ```text
@@ -130,16 +164,24 @@ Après `make demo` avec les paramètres par défaut :
 ├── docker-compose.yaml
 ├── Makefile
 ├── .env.example
+├── backend/
+│   ├── app/static/vendor/  # Bootstrap, Chart.js, jQuery, DataTables
+│   ├── app/static/ui/      # modules UI et pages
+│   ├── app/templates/      # index.html et 404.html
+│   └── tests/              # tests unitaires et intégration
 ├── data/input/          # logs générés (git-ignoré)
+├── docs/livrables/sprint-4/
+│   ├── sprint-4-rapport.md
+│   └── captures/        # preuves desktop/tablette/mobile
 ├── infra/
 │   ├── elasticsearch/   # templates + exemple de document
 │   ├── kibana/exports/  # dashboard Security Overview
 │   └── logstash/        # pipelines CSV, JSON, normalize
-└── scripts/             # génération, init, dashboard, vérification
+└── scripts/             # génération, init, dashboard, smoke UI, vérification
 ```
 
-Le dossier `docs/` (architecture, ingestion, rapports de sprint) reste local et
-n'est pas versionné.
+Le dossier `docs/` reste local, sauf le rapport Sprint 4 et ses captures qui
+sont versionnés pour servir de preuves de démonstration.
 
 ## Dépannage
 
@@ -170,15 +212,22 @@ make verify
   le dépôt. Le jeton Jira utilisé pendant le projet doit être révoqué/rotaté.
 - Les logs générés sont synthétiques (Faker) et ne contiennent pas de données
   personnelles réelles.
+- Les événements applicatifs (connexions, blocages, administration) sont aussi
+  indexés dans Elasticsearch avec `event.dataset=app.live` : ils apparaissent
+  dans la vue sécurité avec les journaux importés. Les IP privées ne sont pas
+  géolocalisées et ne génèrent donc pas de point sur la carte.
 
 ## Documentation
 
-Les documents détaillés (architecture, ingestion, rapport de sprint, PDF) sont
-conservés localement dans `docs/` et ne sont pas versionnés. Le README reste la
-référence pour démarrer et utiliser le projet.
+- `docs/livrables/sprint-3/sprint-3-rapport.md` : rapport Sprint 3.
+- `docs/livrables/sprint-4/sprint-4-rapport.md` : rapport Sprint 4 et captures.
+- `backend/README.md` : documentation de l'API.
+- `docs/architecture.md` et `docs/ingestion.md` : notes locales d'architecture.
+
+Le README reste la référence pour démarrer et utiliser le projet.
 
 ## Suivi Jira
 
-La mise à jour des tickets **SCRUM-66 à SCRUM-71** reste manuelle : passer les
-tickets au statut Done après validation, en joignant le rapport et les preuves
+La mise à jour des tickets **SCRUM-79 à SCRUM-85** reste manuelle : passer les
+tickets au statut Done après validation, en joignant les rapports et les preuves
 d'exécution.

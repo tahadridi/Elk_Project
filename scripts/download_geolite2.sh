@@ -10,12 +10,12 @@ trap 'rm -rf "$TMP"' EXIT
 
 mkdir -p "$DEST"
 
-echo "Downloading GeoLite2-Country ..."
+echo "Downloading GeoLite2-City ..."
 curl -fsSL \
-  "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-Country&license_key=${MAXMIND_LICENSE_KEY}&suffix=tar.gz" \
-  -o "$TMP/GeoLite2-Country.tar.gz"
+  "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=${MAXMIND_LICENSE_KEY}&suffix=tar.gz" \
+  -o "$TMP/GeoLite2-City.tar.gz"
 
-tar -xzf "$TMP/GeoLite2-Country.tar.gz" -C "$TMP"
-cp "$TMP"/GeoLite2-Country_*/GeoLite2-Country.mmdb "$DEST/GeoLite2-Country.mmdb"
+tar -xzf "$TMP/GeoLite2-City.tar.gz" -C "$TMP"
+cp "$TMP"/GeoLite2-City_*/GeoLite2-City.mmdb "$DEST/GeoLite2-City.mmdb"
 
-echo "Installed $DEST/GeoLite2-Country.mmdb"
+echo "Installed $DEST/GeoLite2-City.mmdb"

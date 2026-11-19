@@ -28,6 +28,8 @@ class Config:
     MONGO_TIMEOUT_MS = env_int("MONGO_TIMEOUT_MS", 2000)
 
     REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    SEARCH_CACHE_TTL = env_int("SEARCH_CACHE_TTL", 60)
+    STATS_CACHE_TTL = env_int("STATS_CACHE_TTL", 60)
 
     ELASTIC_URL = os.getenv("ELASTIC_URL", "http://localhost:9200")
     ELASTIC_INDEX = os.getenv("ELASTIC_INDEX", "logs-security-*")
@@ -36,6 +38,8 @@ class Config:
     ELASTIC_EXPORT_LIMIT = env_int("ELASTIC_EXPORT_LIMIT", 10000)
 
     LOGSTASH_URL = os.getenv("LOGSTASH_URL", "http://localhost:9600")
+    KIBANA_PUBLIC_URL = os.getenv("KIBANA_PUBLIC_URL", "http://localhost:5601")
+    ASSET_VERSION = os.getenv("ASSET_VERSION", "sprint4-5")
 
     UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/data/input")
     MAX_UPLOAD_MB = env_int("MAX_UPLOAD_MB", 100)
@@ -45,7 +49,7 @@ class Config:
     LOGIN_MAX_FAILURES = env_int("LOGIN_MAX_FAILURES", 5)
     LOGIN_BLOCK_MINUTES = env_int("LOGIN_BLOCK_MINUTES", 15)
 
-    GEOIP_DB_PATH = os.getenv("GEOIP_DB_PATH", "/data/geoip/GeoLite2-Country.mmdb")
+    GEOIP_DB_PATH = os.getenv("GEOIP_DB_PATH", "/data/geoip/GeoLite2-City.mmdb")
     GEOIP_ENFORCEMENT_ENABLED = env_bool("GEOIP_ENFORCEMENT_ENABLED", True)
     GEOIP_FAIL_MODE = os.getenv("GEOIP_FAIL_MODE", "open").strip().lower()
     DEFAULT_ALLOWED_COUNTRIES = [

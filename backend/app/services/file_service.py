@@ -7,6 +7,7 @@ from flask import current_app
 
 from ..extensions import get_db, get_es
 from ..utils.validators import safe_filename, validate_file
+from . import redis_client
 from .mongo import utcnow
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,10 @@ def save_upload(file_storage, user_id, username):
         "uploaded_at": utcnow(),
     }
     get_db().uploaded_files.insert_one(document)
+    try:
+        redis_client.enqueue_upload(file_id)
+    except Exception:
+        logger.warning("Unable to enqueue upload %s", file_id, exc_info=True)
     return _serialize_file(document)
 
 
@@ -133,4 +138,15 @@ def sync_status(document):
             {"$set": updates},
         )
         document.update(updates)
+        if updates.get("status") == "completed":
+            try:
+                redis_client.remove_from_upload_queue(document["file_id"])
+                redis_client.invalidate_search_cache()
+                redis_client.invalidate_stats_cache()
+            except Exception:
+                logger.warning(
+                    "Unable to finish Redis bookkeeping for %s",
+                    document["file_id"],
+                    exc_info=True,
+                )
     return document

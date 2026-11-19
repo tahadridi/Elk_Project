@@ -14,6 +14,7 @@ class FakeCluster:
 class FakeES:
     def __init__(self):
         self.cluster = FakeCluster()
+        self.indexed = []
 
     def ping(self):
         return True
@@ -24,15 +25,26 @@ class FakeES:
     def search(self, **_kwargs):
         return {"hits": {"total": {"value": 0}, "hits": []}}
 
+    def index(self, **kwargs):
+        self.indexed.append(kwargs)
+        return {"result": "created"}
+
 
 class FakeGeoIP:
-    def __init__(self, country=None, is_private=False, error=None):
+    def __init__(self, country=None, is_private=False, error=None, country_name=None, location=None):
         self.country = country
+        self.country_name = country_name
+        self.location = location
         self.is_private = is_private
         self.error = error
 
     def lookup(self, _ip):
-        result = {"country": self.country, "is_private": self.is_private}
+        result = {
+            "country": self.country,
+            "country_name": self.country_name,
+            "location": self.location,
+            "is_private": self.is_private,
+        }
         if self.error:
             result["error"] = self.error
         return result

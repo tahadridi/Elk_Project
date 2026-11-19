@@ -6,7 +6,7 @@ Flask backend for authentication, upload, search and security policy management.
 
 - Flask API on `http://localhost:8000`
 - MongoDB: users, uploaded file metadata, search history, security events, settings
-- Redis: failed-login counters and temporary IP blocks
+- Redis: failed-login counters, temporary IP blocks, search cache, JWT revocation and upload queue
 - Elasticsearch: log search, statistics and upload status
 - Logstash: CSV, JSON and TXT ingestion pipelines
 
@@ -170,6 +170,12 @@ Inside Docker:
 make test
 ```
 
+Live-stack integration test (upload → Logstash → Elasticsearch):
+
+```bash
+make test-integration
+```
+
 Locally:
 
 ```bash
@@ -179,4 +185,4 @@ python3 -m venv .venv
 PYTHONPATH=. .venv/bin/pytest tests -q
 ```
 
-Unit tests use `mongomock` and `fakeredis`. Elasticsearch integration tests require the full stack.
+Unit tests use `mongomock` and `fakeredis`. Live integration tests use the Docker stack and are marked `integration`.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>404 · Security Monitoring</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui/styles.css') }}">
+</head>
+<body class="not-found-page">
+  <main class="container py-5">
+    <div class="card shadow-lg mx-auto not-found-card">
+      <div class="card-body text-center">
+        <p class="eyebrow">Erreur 404</p>
+        <h1>Page introuvable</h1>
+        <p class="muted">La ressource demandée n'existe pas ou a été déplacée.</p>
+        <a class="btn btn-primary" href="{{ url_for('ui.index') }}">Retour à la console</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

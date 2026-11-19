@@ -17,6 +17,29 @@ def test_login_rejects_wrong_password(client):
     assert response.get_json()["error"]["code"] == "INVALID_CREDENTIALS"
 
 
+def test_login_indexes_live_security_event(client, app):
+    with app.app_context():
+        app.extensions["geoip"] = FakeGeoIP(
+            country="US",
+            country_name="United States",
+            location={"lat": 37.751, "lon": -97.822},
+        )
+
+    assert login(client, "admin", "AdminPass123!").status_code == 200
+
+    with app.app_context():
+        documents = [call["document"] for call in app.extensions["es"].indexed]
+
+    live = [document for document in documents if "app.live" in document.get("tags", [])]
+    assert live
+    event = live[-1]
+    assert event["event"] == {"action": "login", "outcome": "success", "dataset": "app.live"}
+    assert event["service"]["name"] == "auth-service"
+    assert event["user"]["name"] == "admin"
+    assert event["source"]["geo"]["country_name"] == "United States"
+    assert event["source"]["geo"]["location"] == {"lat": 37.751, "lon": -97.822}
+
+
 def test_five_failures_block_ip(client, app):
     for attempt in range(1, 5):
         response = login(client, "user", "wrong-password")
@@ -50,6 +73,18 @@ def test_successful_login_resets_failure_counter(client, app):
 def test_role_protection(client, user_headers, admin_headers):
     assert client.get("/api/v1/admin/users", headers=user_headers).status_code == 403
     assert client.get("/api/v1/admin/users", headers=admin_headers).status_code == 200
+
+
+def test_logout_revokes_token(client):
+    response = login(client, "admin", "AdminPass123!")
+    headers = {"Authorization": f"Bearer {response.get_json()['access_token']}"}
+
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
+    assert client.post("/api/v1/auth/logout", headers=headers).status_code == 200
+
+    response = client.get("/api/v1/auth/me", headers=headers)
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "TOKEN_REVOKED"
 
 
 def test_country_allowlist_denies_unknown_country(client, app, admin_headers):

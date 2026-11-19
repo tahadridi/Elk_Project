@@ -15,6 +15,7 @@ class GeoIPService:
         self._reader = None
         self._error = None
         self._loaded = False
+        self._database_type = ""
 
     def _load(self):
         if self._loaded:
@@ -22,6 +23,7 @@ class GeoIPService:
         self._loaded = True
         try:
             self._reader = Reader(self.db_path)
+            self._database_type = self._reader.metadata().database_type or ""
         except Exception as exc:
             self._error = str(exc)
             logger.warning("GeoIP database unavailable at %s: %s", self.db_path, exc)
@@ -38,33 +40,72 @@ class GeoIPService:
 
     def lookup(self, ip):
         if not ip:
-            return {"country": None, "is_private": False, "error": "missing_ip"}
+            return {
+                "country": None,
+                "country_name": None,
+                "city_name": None,
+                "location": None,
+                "is_private": False,
+                "error": "missing_ip",
+            }
 
         if is_private_ip(ip):
-            return {"country": None, "is_private": True}
+            return {
+                "country": None,
+                "country_name": None,
+                "city_name": None,
+                "location": None,
+                "is_private": True,
+            }
 
         reader = self._load()
         if reader is None:
             return {
                 "country": None,
+                "country_name": None,
+                "city_name": None,
+                "location": None,
                 "is_private": False,
                 "error": self._error or "geoip_unavailable",
             }
 
         try:
-            response = reader.country(ip)
-            return {
+            if "City" in self._database_type:
+                response = reader.city(ip)
+            else:
+                response = reader.country(ip)
+            result = {
                 "country": response.country.iso_code,
+                "country_name": getattr(response.country, "name", None),
+                "city_name": getattr(getattr(response, "city", None), "name", None),
+                "location": None,
                 "is_private": False,
             }
+            location = getattr(response, "location", None)
+            if location is not None and location.latitude is not None and location.longitude is not None:
+                result["location"] = {
+                    "lat": float(location.latitude),
+                    "lon": float(location.longitude),
+                }
+            return result
         except AddressNotFoundError:
             return {
                 "country": None,
+                "country_name": None,
+                "city_name": None,
+                "location": None,
                 "is_private": False,
                 "error": "address_not_found",
             }
         except ValueError:
-            return {"country": None, "is_private": False, "error": "invalid_ip"}
+            return {
+                "country": None,
+                "country_name": None,
+                "city_name": None,
+                "location": None,
+                "is_private": False,
+                "error": "invalid_ip",
+            }
 
     def close(self):
         if self._reader is not None:

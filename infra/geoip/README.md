@@ -1,6 +1,6 @@
 # GeoIP database
 
-Place `GeoLite2-Country.mmdb` in this directory.
+Place `GeoLite2-City.mmdb` in this directory.
 
 Download it from MaxMind using a free account and license key:
 
@@ -10,3 +10,5 @@ export MAXMIND_LICENSE_KEY="your-key"
 ```
 
 The `.mmdb` file is git-ignored and must not be committed. Update it monthly.
+The application only reads the country code from the City database, but City
+also provides city-level data for future dashboards.

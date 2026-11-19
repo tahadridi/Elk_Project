@@ -24,6 +24,7 @@ from ..services.redis_client import (
     is_blocked,
     record_failure,
     reset_failures,
+    revoke_token,
 )
 from ..utils.responses import error_response
 from ..utils.validators import get_client_ip
@@ -155,6 +156,7 @@ def logout():
         username=claims.get("username"),
         user_id=get_jwt_identity(),
     )
+    revoke_token(claims.get("jti"), claims.get("exp"))
     return jsonify({"message": "Logged out"}), 200
 
 
