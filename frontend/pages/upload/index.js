@@ -1,4 +1,5 @@
-import { api } from "../api.js";
+import { bootPage } from "../../shared/shell.js";
+import { api } from "../../shared/api.js";
 import {
   alertBox,
   card,
@@ -14,7 +15,7 @@ import {
   statusBadge,
   table,
   toast,
-} from "../ui.js";
+} from "../../shared/ui.js";
 
 const MAX_UPLOAD_MB = Number(document.body.dataset.maxUploadMb || 100);
 const ALLOWED_EXTENSIONS = (document.body.dataset.allowedExtensions || "csv,json,txt")
@@ -100,21 +101,6 @@ export async function renderUpload(container) {
     node("div", {
       className: "stack",
       children: [
-        node("div", {
-          className: "page-toolbar",
-          children: [
-            node("div", {
-              children: [
-                node("p", { className: "eyebrow", text: "Ingestion" }),
-                node("h2", { text: "Importer des journaux" }),
-                node("p", {
-                  className: "muted",
-                  text: "Formats acceptés : CSV, JSON et TXT. Validation client et serveur avant injection.",
-                }),
-              ],
-            }),
-          ],
-        }),
         node("div", {
           className: "row g-3",
           children: [
@@ -485,3 +471,5 @@ function infoTile(label, value) {
     ],
   });
 }
+
+bootPage(renderUpload, { route: "upload", title: 'Importer des journaux' });

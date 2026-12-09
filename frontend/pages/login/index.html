@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Connexion · Security Monitoring</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/datatables/dataTables.bootstrap5.min.css">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/pages/login/styles.css">
+  <link rel="stylesheet" href="/static/shared/theme.css">
+</head>
+<body>
+  <div id="flash-root" class="flash-root" aria-live="polite" aria-atomic="true"></div>
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+  <div id="login-view" class="login-view">
+    <section class="login-card card shadow-lg" aria-labelledby="login-title">
+      <div class="brand-mark" aria-hidden="true">SM</div>
+      <p class="eyebrow">Console sécurité</p>
+      <h1 id="login-title">Security Monitoring</h1>
+      <p class="muted">Analysez, recherchez et supervisez vos journaux de sécurité.</p>
+      <form id="login-form" class="login-form" autocomplete="on">
+        <div class="mb-3">
+          <label class="form-label" for="login-username">Identifiant</label>
+          <input id="login-username" name="username" class="form-control" autocomplete="username" required minlength="3" placeholder="admin">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="login-password">Mot de passe</label>
+          <input id="login-password" name="password" class="form-control" type="password" autocomplete="current-password" required minlength="8" placeholder="••••••••">
+        </div>
+        <div id="login-error" class="alert alert-danger py-2" role="alert" hidden></div>
+        <button id="login-submit" class="btn btn-primary w-100" type="submit">Se connecter</button>
+      </form>
+      <p class="login-hint">Comptes de démonstration : <code>admin</code>, <code>analyst</code>, <code>user</code></p>
+    </section>
+  </div>
+  <script src="/static/vendor/datatables/jquery.min.js"></script>
+  <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+  <script src="/static/vendor/datatables/dataTables.min.js"></script>
+  <script src="/static/vendor/datatables/dataTables.bootstrap5.min.js"></script>
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/static/pages/login/index.js"></script>
+</body>
+</html>

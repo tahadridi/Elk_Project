@@ -1,6 +1,7 @@
 import logging
+from pathlib import Path
 
-from flask import Flask, current_app, jsonify, render_template, request
+from flask import Flask, current_app, jsonify, request, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from .config import Config
@@ -10,11 +11,13 @@ from .services.mongo import ensure_indexes, seed_default_settings
 from .services.redis_client import is_token_revoked
 
 logger = logging.getLogger(__name__)
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 
 def create_app(config_object=None, mongo_client=None, redis_client=None, es_client=None):
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="/static")
     app.config.from_object(Config)
+    app.config["FRONTEND_DIR"] = str(FRONTEND_DIR)
     if config_object:
         app.config.update(config_object)
 
@@ -123,7 +126,7 @@ def register_error_handlers(app):
     def not_found(_error):
         if request.path.startswith("/api/") or request.path.startswith("/static/"):
             return jsonify({"error": {"code": "NOT_FOUND", "message": "Resource not found"}}), 404
-        return render_template("404.html"), 404
+        return send_from_directory(current_app.config["FRONTEND_DIR"], "pages/notFound/index.html"), 404
 
     @app.errorhandler(405)
     def method_not_allowed(_error):

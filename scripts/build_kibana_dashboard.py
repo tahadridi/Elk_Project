@@ -213,6 +213,7 @@ def histogram_viz(title: str, split_field: str | None = None) -> dict:
                     "show": True,
                     "type": "histogram",
                     "mode": "stacked",
+                    "data": {"label": "Count", "id": "1"},
                     "dataLabel": "Count",
                     "valueAxis": "ValueAxis-1",
                     "drawLinesBetweenPoints": True,
@@ -279,23 +280,23 @@ def histogram_viz(title: str, split_field: str | None = None) -> dict:
     }
 
 
-def bar_viz(title: str, field: str, size: int = 10) -> dict:
+def bar_viz(title: str, field: str, size: int = 10, horizontal: bool = False) -> dict:
     return {
         "title": title,
         "type": "histogram",
         "params": {
             "type": "histogram",
-            "grid": {"categoryLines": True, "style": {"color": "#eee"}},
+            "grid": {"categoryLines": False, "style": {"color": "#eee"}},
             "categoryAxes": [
                 {
                     "id": "CategoryAxis-1",
                     "type": "category",
-                    "position": "bottom",
+                    "position": "left" if horizontal else "bottom",
                     "show": True,
                     "style": {},
                     "scale": {"type": "linear"},
-                    "labels": {"show": True, "filter": False, "rotate": 45, "truncate": 24},
-                    "title": {"text": "Source IP"},
+                    "labels": {"show": True, "filter": False, "rotate": 0, "truncate": 28},
+                    "title": {"text": ""},
                 }
             ],
             "valueAxes": [
@@ -303,19 +304,20 @@ def bar_viz(title: str, field: str, size: int = 10) -> dict:
                     "id": "ValueAxis-1",
                     "name": "LeftAxis-1",
                     "type": "value",
-                    "position": "left",
+                    "position": "bottom" if horizontal else "left",
                     "show": True,
                     "style": {},
                     "scale": {"type": "linear", "mode": "normal"},
                     "labels": {"show": True, "rotate": 0, "filter": False, "truncate": 100},
-                    "title": {"text": "Failures"},
+                    "title": {"text": "Événements"},
                 }
             ],
             "seriesParams": [
                 {
                     "show": True,
                     "type": "histogram",
-                    "mode": "stacked",
+                    "mode": "normal",
+                    "data": {"label": "Count", "id": "1"},
                     "dataLabel": "Count",
                     "valueAxis": "ValueAxis-1",
                     "drawLinesBetweenPoints": False,
@@ -328,7 +330,7 @@ def bar_viz(title: str, field: str, size: int = 10) -> dict:
             "legendPosition": "right",
             "times": [],
             "addTimeMarker": False,
-            "labels": {"show": True},
+            "labels": {"show": not horizontal},
             "thresholdLine": {
                 "show": False,
                 "value": 10,
@@ -342,31 +344,72 @@ def bar_viz(title: str, field: str, size: int = 10) -> dict:
     }
 
 
-def map_viz(title: str) -> dict:
+def heatmap_viz(title: str, split_field: str) -> dict:
     return {
         "title": title,
-        "type": "tile_map",
+        "type": "heatmap",
         "params": {
-            "mapType": "scatter",
+            "type": "heatmap",
             "addTooltip": True,
-            "legendPosition": "bottomright",
-            "isDesaturated": False,
-            "heatmap": {"enabled": False, "type": "heatmap", "options": {}},
-            "mapZoom": 2,
-            "mapCenter": [0, 0],
-            "wms": {"enabled": False, "url": "", "layers": ""},
+            "addLegend": True,
+            "enableHover": False,
+            "legendPosition": "right",
+            "times": [],
+            "colorsNumber": 8,
+            "colorSchema": "Blues",
+            "setColorRange": False,
+            "colorsRange": [],
+            "invertColors": False,
+            "percentageMode": False,
+            "valueAxes": [
+                {
+                    "show": False,
+                    "id": "ValueAxis-1",
+                    "type": "value",
+                    "scale": {"type": "linear", "mode": "normal"},
+                    "labels": {
+                        "show": False,
+                        "rotate": 0,
+                        "filter": False,
+                        "truncate": 100,
+                    },
+                    "style": {},
+                    "title": {},
+                }
+            ],
         },
         "aggs": [
             count_agg(),
             {
                 "id": "2",
                 "enabled": True,
-                "type": "geo_hash",
+                "type": "date_histogram",
                 "schema": "segment",
                 "params": {
-                    "field": "source.geo.location",
-                    "precision": 2,
-                    "useGeoCentroidAgg": False,
+                    "field": "@timestamp",
+                    "timeRange": {"from": "now-30d", "to": "now"},
+                    "useNormalizedEsInterval": True,
+                    "scaleMetricValues": False,
+                    "interval": "auto",
+                    "drop_partials": False,
+                    "min_doc_count": 1,
+                    "extended_bounds": {},
+                },
+            },
+            {
+                "id": "3",
+                "enabled": True,
+                "type": "terms",
+                "schema": "group",
+                "params": {
+                    "field": split_field,
+                    "orderBy": "1",
+                    "order": "desc",
+                    "size": 5,
+                    "otherBucket": False,
+                    "otherBucketLabel": "Other",
+                    "missingBucket": False,
+                    "missingBucketLabel": "Missing",
                 },
             },
         ],
@@ -394,18 +437,20 @@ def table_viz(title: str, field: str, size: int = 10) -> dict:
 
 def save_dashboard() -> None:
     panels = [
-        ("sec-total-events", {"x": 0, "y": 0, "w": 8, "h": 8, "i": "1"}),
-        ("sec-parse-errors", {"x": 8, "y": 0, "w": 8, "h": 8, "i": "2"}),
-        ("sec-error-events", {"x": 16, "y": 0, "w": 8, "h": 8, "i": "3"}),
-        ("sec-failed-logins-count", {"x": 24, "y": 0, "w": 8, "h": 8, "i": "4"}),
-        ("sec-levels-over-time", {"x": 0, "y": 8, "w": 24, "h": 16, "i": "5"}),
-        ("sec-failed-logins-over-time", {"x": 24, "y": 8, "w": 24, "h": 16, "i": "6"}),
-        ("sec-dataset-pie", {"x": 0, "y": 24, "w": 16, "h": 16, "i": "7"}),
-        ("sec-top-countries", {"x": 16, "y": 24, "w": 16, "h": 16, "i": "8"}),
-        ("sec-actions-pie", {"x": 32, "y": 24, "w": 16, "h": 16, "i": "9"}),
-        ("sec-failed-logins", {"x": 0, "y": 40, "w": 16, "h": 16, "i": "10"}),
-        ("sec-top-ips", {"x": 16, "y": 40, "w": 16, "h": 16, "i": "11"}),
-        ("sec-suspicious-map", {"x": 32, "y": 40, "w": 16, "h": 16, "i": "12"}),
+        ("sec-total-events", {"x": 0, "y": 0, "w": 12, "h": 7, "i": "1"}),
+        ("sec-failed-logins-count", {"x": 12, "y": 0, "w": 12, "h": 7, "i": "2"}),
+        ("sec-error-events", {"x": 24, "y": 0, "w": 12, "h": 7, "i": "3"}),
+        ("sec-parse-errors", {"x": 36, "y": 0, "w": 12, "h": 7, "i": "4"}),
+        ("sec-levels-over-time", {"x": 0, "y": 7, "w": 48, "h": 16, "i": "5"}),
+        ("sec-outcome-pie", {"x": 0, "y": 23, "w": 12, "h": 14, "i": "6"}),
+        ("sec-actions-pie", {"x": 12, "y": 23, "w": 12, "h": 14, "i": "7"}),
+        ("sec-top-countries", {"x": 24, "y": 23, "w": 12, "h": 14, "i": "8"}),
+        ("sec-services-pie", {"x": 36, "y": 23, "w": 12, "h": 14, "i": "9"}),
+        ("sec-failed-logins", {"x": 0, "y": 37, "w": 18, "h": 16, "i": "10"}),
+        ("sec-top-ips", {"x": 18, "y": 37, "w": 30, "h": 16, "i": "11"}),
+        ("sec-failed-logins-over-time", {"x": 0, "y": 53, "w": 28, "h": 16, "i": "12"}),
+        ("sec-dataset-pie", {"x": 28, "y": 53, "w": 20, "h": 16, "i": "13"}),
+        ("sec-level-heatmap", {"x": 0, "y": 69, "w": 48, "h": 20, "i": "14"}),
     ]
     panels_json = [
         {
@@ -427,21 +472,21 @@ def save_dashboard() -> None:
         f"/api/saved_objects/dashboard/{DASHBOARD_ID}?overwrite=true",
         {
             "attributes": {
-                "title": "Security Overview",
+                "title": "Vue d'ensemble sécurité",
                 "hits": 0,
                 "description": (
-                    "Vue d'ensemble des logs de sécurité normalisés "
-                    "(CSV + JSON + TXT, erreurs d'ingestion incluses) avec "
-                    "les tentatives de connexion échouées, le top 10 des IP "
-                    "en échec et la géolocalisation des connexions suspectes."
+                    "Synthèse opérationnelle des logs de sécurité normalisés : "
+                    "indicateurs clés, activité dans le temps, répartition des "
+                    "menaces, investigation par utilisateur et IP, puis "
+                    "densité temporelle des événements par niveau."
                 ),
                 "panelsJSON": json.dumps(panels_json),
                 "optionsJSON": json.dumps(
                     {
                         "useMargins": True,
-                        "syncColors": False,
+                        "syncColors": True,
                         "syncCursor": True,
-                        "syncTooltips": False,
+                        "syncTooltips": True,
                         "hidePanelTitles": False,
                     }
                 ),
@@ -486,83 +531,97 @@ def main() -> int:
     create_data_view("parse-errors", "logs-parse-errors-*", "Parse Errors")
 
     save_visualization(
-        "sec-total-events", "Total events", metric_viz("Total events"), "security-logs"
-    )
-    save_visualization(
-        "sec-parse-errors",
-        "Parse errors",
-        metric_viz("Parse errors"),
-        "parse-errors",
-    )
-    save_visualization(
-        "sec-error-events",
-        "Error and critical events",
-        metric_viz("Error and critical events"),
+        "sec-total-events",
+        "Événements totaux",
+        metric_viz("Événements totaux"),
         "security-logs",
-        query='log.level: "ERROR" or log.level: "CRITICAL"',
     )
     save_visualization(
         "sec-failed-logins-count",
-        "Failed logins",
-        metric_viz("Failed logins"),
+        "Connexions échouées",
+        metric_viz("Connexions échouées"),
         "security-logs",
         query='event.outcome: "failure" and event.action: "login"',
     )
     save_visualization(
+        "sec-error-events",
+        "Erreurs et critiques",
+        metric_viz("Erreurs et critiques"),
+        "security-logs",
+        query='log.level: "ERROR" or log.level: "CRITICAL"',
+    )
+    save_visualization(
+        "sec-parse-errors",
+        "Erreurs d'ingestion",
+        metric_viz("Erreurs d'ingestion"),
+        "parse-errors",
+    )
+    save_visualization(
         "sec-levels-over-time",
-        "Events over time by level",
-        histogram_viz("Events over time by level", "log.level"),
+        "Activité de sécurité dans le temps",
+        histogram_viz("Activité de sécurité dans le temps", "log.level"),
         "security-logs",
     )
     save_visualization(
+        "sec-outcome-pie",
+        "Répartition par résultat",
+        pie_viz("Répartition par résultat", "event.outcome"),
+        "security-logs",
+    )
+    save_visualization(
+        "sec-actions-pie",
+        "Actions les plus fréquentes",
+        pie_viz("Actions les plus fréquentes", "event.action"),
+        "security-logs",
+    )
+    save_visualization(
+        "sec-top-countries",
+        "Pays sources",
+        pie_viz("Pays sources", "source.geo.country_name"),
+        "security-logs",
+    )
+    save_visualization(
+        "sec-services-pie",
+        "Services les plus exposés",
+        pie_viz("Services les plus exposés", "service.name"),
+        "security-logs",
+    )
+    save_visualization(
+        "sec-failed-logins",
+        "Connexions échouées par utilisateur",
+        table_viz("Connexions échouées par utilisateur", "user.name"),
+        "security-logs",
+        query='event.outcome: "failure" and event.action: "login"',
+    )
+    save_visualization(
+        "sec-top-ips",
+        "Top 10 des IP en échec",
+        bar_viz("Top 10 des IP en échec", "source.ip", size=10, horizontal=True),
+        "security-logs",
+        query='event.outcome: "failure" and event.action: "login"',
+    )
+    save_visualization(
         "sec-failed-logins-over-time",
-        "Failed logins over time",
-        histogram_viz("Failed logins over time", "user.name"),
+        "Tendance des connexions échouées",
+        histogram_viz("Tendance des connexions échouées", "user.name"),
         "security-logs",
         query='event.outcome: "failure" and event.action: "login"',
     )
     save_visualization(
         "sec-dataset-pie",
-        "Events by dataset",
-        pie_viz("Events by dataset", "event.dataset"),
+        "Sources de données",
+        pie_viz("Sources de données", "event.dataset"),
         "security-logs",
     )
     save_visualization(
-        "sec-top-countries",
-        "Top source countries",
-        pie_viz("Top source countries", "source.geo.country_name"),
+        "sec-level-heatmap",
+        "Densité des événements par niveau",
+        heatmap_viz("Densité des événements par niveau", "log.level"),
         "security-logs",
-    )
-    save_visualization(
-        "sec-actions-pie",
-        "Events by action",
-        pie_viz("Events by action", "event.action"),
-        "security-logs",
-    )
-    save_visualization(
-        "sec-top-ips",
-        "Top 10 IPs en échec",
-        bar_viz("Top 10 IPs en échec", "source.ip", size=10),
-        "security-logs",
-        query='event.outcome: "failure" and event.action: "login"',
-    )
-    save_visualization(
-        "sec-suspicious-map",
-        "Géolocalisation des connexions suspectes",
-        map_viz("Géolocalisation des connexions suspectes"),
-        "security-logs",
-        query='event.outcome: "failure" or event.action: "suspicious"',
-    )
-    save_visualization(
-        "sec-failed-logins",
-        "Failed logins by user",
-        table_viz("Failed logins by user", "user.name"),
-        "security-logs",
-        query='event.outcome: "failure" and event.action: "login"',
     )
     save_dashboard()
     export_dashboard(args.output)
-    print("Kibana dashboard ready: Security Overview")
+    print("Kibana dashboard ready: Vue d'ensemble sécurité")
     return 0
 
 

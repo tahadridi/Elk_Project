@@ -1,4 +1,5 @@
-import { api } from "../api.js";
+import { bootPage } from "../../shared/shell.js";
+import { api } from "../../shared/api.js";
 import {
   alertBox,
   card,
@@ -11,7 +12,7 @@ import {
   node,
   setButtonBusy,
   table,
-} from "../ui.js";
+} from "../../shared/ui.js";
 
 const SEVERITY_LABELS = {
   critical: "Critique",
@@ -22,19 +23,25 @@ const SEVERITY_LABELS = {
 };
 
 const SEVERITY_COLORS = {
-  critical: "#ff4d6d",
-  high: "#ff9f1c",
-  medium: "#ffd166",
-  low: "#8ecae6",
-  normal: "#4f8cff",
+  critical: "#c9304a",
+  high: "#d97706",
+  medium: "#d99a1c",
+  low: "#2f6fdf",
+  normal: "#1c8f5a",
 };
 
 const SERIES_COLORS = {
-  successful_auth: "#4f8cff",
-  failed_auth: "#ff9f1c",
-  intrusion_attempts: "#ff4d6d",
-  critical_alerts: "#b5179e",
+  successful_auth: "#2f6fdf",
+  failed_auth: "#d97706",
+  intrusion_attempts: "#c9304a",
+  critical_alerts: "#5b3fd1",
 };
+
+const ENTITY_COLORS = ["#2f6fdf", "#5b3fd1", "#0f9b8e", "#d99a1c", "#c9304a"];
+const CLASSIFICATION_COLORS = ["#2f6fdf", "#d99a1c", "#d97706", "#c9304a", "#5b3fd1"];
+const CHART_TEXT = "#5f5b78";
+const CHART_STRONG = "#1f1b33";
+const CHART_GRID = "rgba(31, 27, 51, 0.08)";
 
 const WORLD_GEOJSON_URL = "/static/vendor/leaflet/world-countries.geojson";
 let worldGeoJson = null;
@@ -107,8 +114,11 @@ function doughnutConfig(items, palette) {
         {
           data: items.map((item) => item.count),
           backgroundColor: palette,
-          borderColor: "#121a2b",
-          borderWidth: 2,
+          borderColor: "#ffffff",
+          borderWidth: 3,
+          borderRadius: 5,
+          spacing: 2,
+          hoverOffset: 6,
         },
       ],
     },
@@ -120,7 +130,7 @@ function doughnutConfig(items, palette) {
       plugins: {
         legend: {
           position: "bottom",
-          labels: { color: "#d7e3ff", boxWidth: 12, padding: 12 },
+          labels: { color: CHART_TEXT, boxWidth: 10, padding: 12, usePointStyle: true },
         },
       },
     },
@@ -136,7 +146,7 @@ function horizontalConfig(items) {
         {
           label: "Événements suspects",
           data: items.map((item) => item.failed_attempts),
-          backgroundColor: "#ff9f1c",
+          backgroundColor: "#d97706",
           borderRadius: 4,
         },
       ],
@@ -147,8 +157,8 @@ function horizontalConfig(items) {
       maintainAspectRatio: false,
       animation: false,
       scales: {
-        x: { beginAtZero: true, ticks: { color: "#a9b8d8", precision: 0 }, grid: { color: "rgba(255,255,255,.06)" } },
-        y: { ticks: { color: "#d7e3ff", font: { size: 11 } }, grid: { display: false } },
+        x: { beginAtZero: true, ticks: { color: CHART_TEXT, precision: 0 }, grid: { color: CHART_GRID } },
+        y: { ticks: { color: CHART_STRONG, font: { size: 11 } }, grid: { display: false } },
       },
       plugins: {
         legend: { display: false },
@@ -175,7 +185,7 @@ function timelineConfig(items) {
           label: "Authentifications réussies",
           data: items.map((item) => item.successful_auth),
           borderColor: SERIES_COLORS.successful_auth,
-          backgroundColor: "rgba(79,140,255,.14)",
+          backgroundColor: "rgba(47,111,223,.12)",
           fill: true,
           tension: 0.3,
           pointRadius: 0,
@@ -212,13 +222,13 @@ function timelineConfig(items) {
       animation: false,
       interaction: { mode: "index", intersect: false },
       scales: {
-        x: { ticks: { color: "#a9b8d8", maxTicksLimit: 10 }, grid: { display: false } },
-        y: { beginAtZero: true, ticks: { color: "#a9b8d8", precision: 0 }, grid: { color: "rgba(255,255,255,.06)" } },
+        x: { ticks: { color: CHART_TEXT, maxTicksLimit: 10 }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { color: CHART_TEXT, precision: 0 }, grid: { color: CHART_GRID } },
       },
       plugins: {
         legend: {
           position: "bottom",
-          labels: { color: "#d7e3ff", boxWidth: 12, padding: 12 },
+          labels: { color: CHART_TEXT, boxWidth: 10, padding: 12, usePointStyle: true },
         },
       },
     },
@@ -246,28 +256,14 @@ export async function renderSecurity(container) {
       className: "stack",
       children: [
         node("div", {
-          className: "page-toolbar",
+          className: "toolbar",
+          attrs: { style: "justify-content: flex-end" },
           children: [
-            node("div", {
-              children: [
-                node("p", { className: "eyebrow", text: "Analyse des menaces" }),
-                node("h2", { text: "Vue de sécurité" }),
-                node("p", {
-                  className: "muted",
-                  text: "Journaux importés et événements applicatifs en direct, sur les 30 derniers jours.",
-                }),
-              ],
+            node("label", {
+              className: "auto-refresh-label",
+              children: [autoRefresh, node("span", { text: "Auto 60 s" })],
             }),
-            node("div", {
-              className: "toolbar",
-              children: [
-                node("label", {
-                  className: "auto-refresh-label",
-                  children: [autoRefresh, node("span", { text: "Auto 60 s" })],
-                }),
-                refreshButton,
-              ],
-            }),
+            refreshButton,
           ],
         }),
         node("div", { id: "security-content" }),
@@ -396,7 +392,7 @@ export async function renderSecurity(container) {
       charts.push(
         new window.Chart(
           entityCanvas,
-          doughnutConfig(data.entities, ["#4f8cff", "#9b5de5", "#00b4d8", "#ff9f1c", "#80ed99"]),
+          doughnutConfig(data.entities, ENTITY_COLORS),
         ),
       );
     }
@@ -404,7 +400,7 @@ export async function renderSecurity(container) {
       charts.push(
         new window.Chart(
           classificationCanvas,
-          doughnutConfig(data.classification, ["#ff9f1c", "#ff4d6d", "#b5179e", "#4f8cff", "#ffd166"]),
+          doughnutConfig(data.classification, CLASSIFICATION_COLORS),
         ),
       );
     }
@@ -480,7 +476,7 @@ export async function renderSecurity(container) {
         ],
       }),
       card({
-        title: "A. Threat Activity Map",
+        title: "Carte des activités de menaces",
         subtitle: "Origines géographiques des activités · taille = nombre d'événements",
         body: node("div", {
           className: "stack",
@@ -494,7 +490,7 @@ export async function renderSecurity(container) {
             className: "col-xl-6",
             children: [
               card({
-                title: "B. Top Impacted Entities",
+                title: "Entités les plus ciblées",
                 subtitle: "Ressources ciblées déduites du service",
                 body: node("div", { className: "chart-wrapper compact", children: [node("canvas", { id: "security-entities-chart" })] }),
               }),
@@ -504,7 +500,7 @@ export async function renderSecurity(container) {
             className: "col-xl-6",
             children: [
               card({
-                title: "D. Attack Classification",
+                title: "Classification des attaques",
                 subtitle: "Répartition des types d'attaques détectés",
                 body: node("div", { className: "chart-wrapper compact", children: [node("canvas", { id: "security-classification-chart" })] }),
               }),
@@ -519,7 +515,7 @@ export async function renderSecurity(container) {
             className: "col-xl-5",
             children: [
               card({
-                title: "C. Top Suspicious IP Addresses",
+                title: "IP suspectes",
                 subtitle: "Top 10 des IP générant le plus d'échecs",
                 body: node("div", { className: "chart-wrapper horizontal", children: [node("canvas", { id: "security-ips-chart" })] }),
               }),
@@ -529,7 +525,7 @@ export async function renderSecurity(container) {
             className: "col-xl-7",
             children: [
               card({
-                title: "E. Security Activity Timeline",
+                title: "Chronologie de l'activité",
                 subtitle: "30 derniers jours · rafraîchissement automatique",
                 body: node("div", { className: "chart-wrapper", children: [node("canvas", { id: "security-timeline-chart" })] }),
               }),
@@ -538,7 +534,7 @@ export async function renderSecurity(container) {
         ],
       }),
       card({
-        title: "F. Security Alerts",
+        title: "Alertes de sécurité",
         subtitle: "Derniers événements critiques, élevés et moyens",
         body: node("div", { id: "security-alerts-body" }),
       }),
@@ -568,3 +564,5 @@ export async function renderSecurity(container) {
     }
   };
 }
+
+bootPage(renderSecurity, { route: "security", title: 'Vue sécurité' });

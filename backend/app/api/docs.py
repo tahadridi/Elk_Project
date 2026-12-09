@@ -1,4 +1,6 @@
-from flask import Blueprint, current_app, render_template_string, send_from_directory
+from pathlib import Path
+
+from flask import Blueprint, render_template_string, send_file
 
 bp = Blueprint("docs", __name__, url_prefix="/api/v1")
 
@@ -33,4 +35,4 @@ def docs():
 
 @bp.get("/openapi.yaml")
 def openapi():
-    return send_from_directory(current_app.static_folder, "openapi.yaml", mimetype="application/yaml")
+    return send_file(Path(__file__).resolve().parents[1] / "openapi.yaml", mimetype="application/yaml")

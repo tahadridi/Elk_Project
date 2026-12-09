@@ -88,4 +88,4 @@ demo: up wait init kibana gen ## Full demo: start, configure, generate, verify
 	@echo "Waiting for Logstash to ingest the generated logs..."
 	@sleep 20
 	$(MAKE) verify
-	@echo "Kibana: $(KIBANA_URL)  (Discover -> logs-security-*, Dashboard -> Security Overview)"
+	@echo "Kibana: $(KIBANA_URL)  (Discover -> logs-security-*, Dashboard -> Vue d'ensemble sécurité)"

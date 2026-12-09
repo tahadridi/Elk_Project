@@ -1,4 +1,5 @@
-import { api } from "../api.js";
+import { bootPage } from "../../shared/shell.js";
+import { api } from "../../shared/api.js";
 import {
   alertBox,
   card,
@@ -15,7 +16,7 @@ import {
   openModal,
   setButtonBusy,
   table,
-} from "../ui.js";
+} from "../../shared/ui.js";
 
 const LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"];
 
@@ -92,19 +93,10 @@ export async function renderSearch(container) {
       className: "stack",
       children: [
         node("div", {
-          className: "page-toolbar",
+          className: "toolbar",
+          attrs: { style: "justify-content: flex-end" },
           children: [
-            node("div", {
-              children: [
-                node("p", { className: "eyebrow", text: "Exploration" }),
-                node("h2", { text: "Recherche de journaux" }),
-                node("p", {
-                  className: "muted",
-                  text: "Filtrez, triez, consultez et exportez les événements indexés.",
-                }),
-              ],
-            }),
-            node("a", { className: "btn btn-outline-secondary", text: "Historique", attrs: { href: "#/history" } }),
+            node("a", { className: "btn btn-outline-secondary", text: "Historique", attrs: { href: "/history" } }),
           ],
         }),
         card({
@@ -135,6 +127,7 @@ export async function renderSearch(container) {
   );
 
   const restored = sessionStorage.getItem("sm_search_restore");
+  let restoredApplied = false;
   if (restored) {
     try {
       const item = JSON.parse(restored);
@@ -144,10 +137,17 @@ export async function renderSearch(container) {
       dateFromInput.value = toDateInput(item.filters?.date_from);
       dateToInput.value = toDateInput(item.filters?.date_to);
       sessionStorage.removeItem("sm_search_restore");
+      restoredApplied = true;
       window.setTimeout(() => runSearch(), 0);
     } catch (_error) {
       sessionStorage.removeItem("sm_search_restore");
     }
+  }
+
+  const initialQuery = new URLSearchParams(location.search).get("q");
+  if (!restoredApplied && initialQuery) {
+    queryInput.value = initialQuery;
+    window.setTimeout(() => runSearch(), 0);
   }
 
   form.addEventListener("submit", (event) => {
@@ -324,3 +324,5 @@ function toDateInput(value) {
   }
   return date.toISOString().slice(0, 10);
 }
+
+bootPage(renderSearch, { route: "search", title: 'Recherche de journaux' });

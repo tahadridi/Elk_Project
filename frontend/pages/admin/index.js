@@ -1,4 +1,5 @@
-import { api } from "../api.js";
+import { bootPage } from "../../shared/shell.js";
+import { api } from "../../shared/api.js";
 import {
   alertBox,
   card,
@@ -16,7 +17,7 @@ import {
   statusBadge,
   table,
   toast,
-} from "../ui.js";
+} from "../../shared/ui.js";
 
 const TABS = [
   { id: "users", label: "Utilisateurs" },
@@ -33,21 +34,6 @@ export async function renderAdmin(container, { tab = "users" } = {}) {
     node("div", {
       className: "stack",
       children: [
-        node("div", {
-          className: "page-toolbar",
-          children: [
-            node("div", {
-              children: [
-                node("p", { className: "eyebrow", text: "Administration" }),
-                node("h2", { text: "Contrôle de la plateforme" }),
-                node("p", {
-                  className: "muted",
-                  text: "Gérez les comptes, les politiques de sécurité et les blocages réseau.",
-                }),
-              ],
-            }),
-          ],
-        }),
         node("nav", {
           className: "tabs",
           attrs: { "aria-label": "Sections d'administration" },
@@ -55,7 +41,7 @@ export async function renderAdmin(container, { tab = "users" } = {}) {
             node("a", {
               className: item.id === activeTab ? "active" : "",
               text: item.label,
-              attrs: { href: `#/admin/${item.id}` },
+              attrs: { href: `/admin/${item.id}` },
             }),
           ),
         }),
@@ -743,3 +729,5 @@ function formatDuration(seconds) {
   const remaining = minutes % 60;
   return remaining ? `${hours} h ${remaining} min` : `${hours} h`;
 }
+
+bootPage(renderAdmin, { route: "admin", title: 'Administration' });

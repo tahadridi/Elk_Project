@@ -42,7 +42,7 @@ def main():
             lambda error: console_errors.append(str(error)) if errors_enabled["value"] else None,
         )
 
-        page.goto(BASE_URL, wait_until="domcontentloaded")
+        page.goto(BASE_URL, wait_until="networkidle")
         page.fill("#login-username", USERNAME)
         page.fill("#login-password", PASSWORD)
         page.click("#login-submit")
@@ -55,7 +55,8 @@ def main():
             "() => Boolean(window.Chart && window.Chart.getChart(document.getElementById('logs-chart')))"
         )
         results["recent_logs_card"] = page.get_by_text("Derniers logs").count() > 0
-        results["breadcrumb"] = page.locator("#breadcrumb .breadcrumb-item").count() >= 2
+        results["page_header"] = page.locator("#page-title").count() == 1
+        results["breadcrumb_removed"] = page.locator("#breadcrumb").count() == 0
         results["footer"] = page.locator(".app-footer").count() == 1
         shot(page, "dashboard-desktop.png")
 
@@ -120,12 +121,12 @@ def main():
         app_errors = list(console_errors)
 
         page.set_viewport_size({"width": 768, "height": 1024})
-        page.goto(f"{BASE_URL}/#/dashboard", wait_until="domcontentloaded")
+        page.goto(f"{BASE_URL}/dashboard", wait_until="domcontentloaded")
         page.wait_for_selector(".stat-card", timeout=20000)
         shot(page, "dashboard-tablet.png")
 
         page.set_viewport_size({"width": 390, "height": 844})
-        page.goto(f"{BASE_URL}/#/dashboard", wait_until="domcontentloaded")
+        page.goto(f"{BASE_URL}/dashboard", wait_until="domcontentloaded")
         page.wait_for_selector(".stat-card", timeout=20000)
         shot(page, "dashboard-mobile.png")
 

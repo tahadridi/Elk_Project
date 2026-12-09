@@ -1,4 +1,5 @@
-import { api } from "../api.js";
+import { bootPage } from "../../shared/shell.js";
+import { api } from "../../shared/api.js";
 import {
   alertBox,
   card,
@@ -10,7 +11,7 @@ import {
   loading,
   node,
   table,
-} from "../ui.js";
+} from "../../shared/ui.js";
 
 export async function renderHistory(container) {
   const body = node("div", { children: [loading("Chargement de l'historique…")] });
@@ -25,19 +26,10 @@ export async function renderHistory(container) {
       className: "stack",
       children: [
         node("div", {
-          className: "page-toolbar",
+          className: "toolbar",
+          attrs: { style: "justify-content: flex-end" },
           children: [
-            node("div", {
-              children: [
-                node("p", { className: "eyebrow", text: "Module 4" }),
-                node("h2", { text: "Historique des recherches" }),
-                node("p", {
-                  className: "muted",
-                  text: "Vos dernières requêtes sont conservées et peuvent être relancées en un clic.",
-                }),
-              ],
-            }),
-            node("a", { className: "btn btn-primary", text: "Nouvelle recherche", attrs: { href: "#/search" } }),
+            node("a", { className: "btn btn-primary", text: "Nouvelle recherche", attrs: { href: "/search" } }),
           ],
         }),
         card({
@@ -60,7 +52,7 @@ export async function renderHistory(container) {
 
   function restore(item) {
     sessionStorage.setItem("sm_search_restore", JSON.stringify(item));
-    location.hash = "#/search";
+    location.href = "/search";
   }
 
   clearButton.addEventListener("click", async () => {
@@ -130,3 +122,5 @@ export async function renderHistory(container) {
 
   await load();
 }
+
+bootPage(renderHistory, { route: "history", title: 'Historique des recherches' });

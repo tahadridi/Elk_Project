@@ -23,7 +23,7 @@ Fournir une interface HTML5/CSS3/JavaScript responsive capable de :
 ## Technologies utilisées
 
 - **HTML5 / CSS3 / JavaScript modules ES** : base de la console.
-- **Jinja2** : template principal `index.html` et page `404.html`.
+- **Flask** : sert les documents HTML de chaque interface et expose la configuration publique.
 - **Bootstrap 5.3.3** : layout responsive, cartes, formulaires, navbar et composants.
 - **Chart.js 4.4.7** : graphiques du dashboard et de la vue sécurité.
 - **DataTables 2.1.8 + jQuery 3.7.1** : tableaux triables, paginés et filtrables.
@@ -40,69 +40,70 @@ Navigateur
     |
     v
 Flask (webapp:8000)
-    ├── /                         template Jinja2 de la console
-    ├── /static/ui/**             modules et pages frontend
+    ├── /                         document HTML du tableau de bord
+    ├── /dashboard, /security…    documents HTML propres à chaque interface
+    ├── /static/pages/**          HTML, CSS et JS de chaque interface
+    ├── /static/shared/**         api.js, auth.js, ui.js, shell.js
     ├── /static/vendor/**         Bootstrap, Chart.js, DataTables, Leaflet
-    ├── /ui                       redirection vers la console
+    ├── /ui                       redirection vers le tableau de bord
     |
-    ├── Routeur SPA (#/...)       dashboard, security, upload, search, history, kibana, admin
-    |
-    └── API JWT existante         consommée par api.js, sans nouvelle logique backend
+    └── API JWT existante         consommée par shared/api.js, sans nouvelle logique backend
 ```
 
-La console est une SPA légère : le template Jinja2 charge les modules JavaScript, puis le routeur `#/...` choisit la page à rendre. Les appels à l’API passent par `backend/app/static/ui/api.js`, qui ajoute le token JWT et gère les erreurs.
+La console est un ensemble de pages HTML indépendantes : chaque interface possède son propre `index.html`, `styles.css` et `index.js` dans `frontend/pages/<interface>/`. Les modules communs restent dans `frontend/shared/`, et le backend ne contient plus de template ni de CSS global. Les appels à l’API passent par `frontend/shared/api.js`, qui ajoute le token JWT et gère les erreurs.
 
 ## Répartition des fichiers importants
 
-### 1. Template et point d’entrée
+### 1. Documents HTML et routage
 
 | Fichier | Rôle |
 |---|---|
-| `backend/app/templates/index.html` | Structure HTML, navbar, breadcrumb, footer, zone flash, montage de l’application et chargement des assets. |
-| `backend/app/templates/404.html` | Page 404 HTML personnalisée pour les routes non API. |
-| `backend/app/api/ui.py` | Sert le template principal, transmet l’URL Kibana et les limites d’upload, redirige `/ui`. |
-| `backend/app/config.py` | Fournit `ASSET_VERSION`, `KIBANA_PUBLIC_URL` et les limites d’upload au template. |
-| `backend/app/static/ui/app.js` | Routeur SPA, titre, breadcrumb, contrôle de rôle et nettoyage des pages. |
+| `frontend/pages/<interface>/index.html` | Document HTML autonome de chaque interface, avec ses scripts et ses styles. |
+| `frontend/pages/notFound/index.html` | Page 404 HTML personnalisée pour les routes non API. |
+| `backend/app/api/ui.py` | Sert chaque document HTML, expose `/api/v1/ui/config` et redirige `/ui`. |
+| `backend/app/config.py` | Fournit `ASSET_VERSION`, `KIBANA_PUBLIC_URL` et les limites d’upload via l’endpoint de configuration. |
+| `frontend/shared/shell.js` | Construit la barre latérale, le fil d’Ariane, l’en-tête, le contrôle de rôle et le montage de la page. |
 
 ### 2. Modules de base
 
 | Fichier | Rôle |
 |---|---|
-| `backend/app/static/ui/api.js` | Client HTTP avec token JWT pour les endpoints existants. |
-| `backend/app/static/ui/auth.js` | Restauration de session, rôles, login/logout et contrôle d’accès. |
-| `backend/app/static/ui/ui.js` | Helpers DOM, cartes, badges, tableaux DataTables, messages flash et toasts. |
-| `backend/app/static/ui/styles.css` | Styles de la console, du dashboard, de la vue sécurité et de la page 404. |
+| `frontend/shared/api.js` | Client HTTP avec token JWT pour les endpoints existants. |
+| `frontend/shared/auth.js` | Restauration de session, rôles, login/logout et contrôle d’accès. |
+| `frontend/shared/ui.js` | Helpers DOM, cartes, badges, tableaux DataTables, messages flash et toasts. |
+| `frontend/shared/config.js` | Charge la configuration publique de l’interface depuis `/api/v1/ui/config`. |
 
 ### 3. Pages frontend
 
 | Fichier | Rôle |
 |---|---|
-| `backend/app/static/ui/pages/dashboard.js` | KPI, graphique Chart.js, derniers logs, imports et événements. |
-| `backend/app/static/ui/pages/security.js` | Carte Leaflet, graphiques A–E et tableau d’alertes F. |
-| `backend/app/static/ui/pages/upload.js` | Sélection/drag & drop, aperçu, progression et historique des imports. |
-| `backend/app/static/ui/pages/search.js` | Filtres, résultats DataTables, modal Détails et export CSV. |
-| `backend/app/static/ui/pages/history.js` | Historique des recherches avec DataTables et relance. |
-| `backend/app/static/ui/pages/kibana.js` | Intégration du dashboard Kibana par iframe. |
-| `backend/app/static/ui/pages/admin.js` | Onglets utilisateurs, paramètres, événements et IP bloquées. |
-| `backend/app/static/ui/pages/notFound.js` | Page 404 côté routeur SPA. |
+| `frontend/pages/dashboard/index.html` + `index.js` + `styles.css` | KPI, graphique Chart.js, derniers logs, imports et événements. |
+| `frontend/pages/security/index.html` + `index.js` + `styles.css` | Carte Leaflet, quatre graphiques et tableau d’alertes. |
+| `frontend/pages/upload/index.html` + `index.js` + `styles.css` | Sélection/drag & drop, aperçu, progression et historique des imports. |
+| `frontend/pages/search/index.html` + `index.js` + `styles.css` | Filtres, résultats DataTables, modal Détails et export CSV. |
+| `frontend/pages/history/index.html` + `index.js` + `styles.css` | Historique des recherches avec DataTables et relance. |
+| `frontend/pages/kibana/index.html` + `index.js` + `styles.css` | Intégration du dashboard Kibana par iframe. |
+| `frontend/pages/admin/index.html` + `index.js` + `styles.css` | Onglets utilisateurs, paramètres, événements et IP bloquées. |
+| `frontend/pages/login/index.html` + `index.js` + `styles.css` | Formulaire de connexion et redirection vers la page demandée. |
+| `frontend/pages/notFound/index.html` + `index.js` + `styles.css` | Page 404 autonome. |
 
 ### 4. Assets vendorisés
 
 | Dossier | Rôle |
 |---|---|
-| `backend/app/static/vendor/bootstrap/` | Bootstrap 5 servis localement. |
-| `backend/app/static/vendor/chartjs/` | Chart.js servis localement. |
-| `backend/app/static/vendor/datatables/` | DataTables et intégration Bootstrap 5. |
-| `backend/app/static/vendor/datatables/jquery.min.js` | jQuery requis par DataTables. |
-| `backend/app/static/vendor/leaflet/leaflet.js` | Bibliothèque cartographique locale. |
-| `backend/app/static/vendor/leaflet/leaflet.css` | Styles Leaflet locaux. |
-| `backend/app/static/vendor/leaflet/world-countries.geojson` | Fond de carte Natural Earth, 177 pays, aucune tuile externe. |
+| `frontend/vendor/bootstrap/` | Bootstrap 5 servis localement. |
+| `frontend/vendor/chartjs/` | Chart.js servis localement. |
+| `frontend/vendor/datatables/` | DataTables et intégration Bootstrap 5. |
+| `frontend/vendor/datatables/jquery.min.js` | jQuery requis par DataTables. |
+| `frontend/vendor/leaflet/leaflet.js` | Bibliothèque cartographique locale. |
+| `frontend/vendor/leaflet/leaflet.css` | Styles Leaflet locaux. |
+| `frontend/vendor/leaflet/world-countries.geojson` | Fond de carte Natural Earth, 177 pays, aucune tuile externe. |
 
 ### 5. Tests et preuves
 
 | Fichier / dossier | Rôle |
 |---|---|
-| `backend/tests/test_ui.py` | Vérifie le template, les assets, la route `#/security` et les en-têtes HTTP. |
+| `backend/tests/test_ui.py` | Vérifie les documents HTML, les routes, l’endpoint de configuration, les assets et les en-têtes HTTP. |
 | `scripts/smoke_ui.py` | Test Playwright et génération des captures. |
 | `docs/livrables/sprint-4/captures/**` | Captures desktop, tablette, mobile, sécurité, upload, recherche, Kibana et 404. |
 | `docs/livrables/sprint-4/captures/smoke-results.json` | Résultat brut du smoke navigateur. |
@@ -111,13 +112,13 @@ La console est une SPA légère : le template Jinja2 charge les modules JavaScri
 
 | Route | Page | Contenu |
 |---|---|---|
-| `#/dashboard` | Tableau de bord | 5 KPI, graphique 30 jours, derniers logs, imports et événements de sécurité. |
-| `#/security` | Vue sécurité | Carte Leaflet, 4 graphiques et tableau d’alertes. |
-| `#/upload` | Import | Drag & drop, aperçu, barre de progression et table des imports. |
-| `#/search` | Recherche | Filtres, DataTables, modal Détails et export CSV. |
-| `#/history` | Historique | Recherches sauvegardées, tri, pagination et bouton « Relancer ». |
-| `#/kibana` | Kibana | Iframe du dashboard `security-overview?embed=true`. |
-| `#/admin` | Administration | Utilisateurs, paramètres, événements et IP bloquées. |
+| `/dashboard` | Tableau de bord | 5 KPI, graphique 30 jours, derniers logs, imports et événements de sécurité. |
+| `/security` | Vue sécurité | Carte Leaflet, 4 graphiques et tableau d’alertes. |
+| `/upload` | Import | Drag & drop, aperçu, barre de progression et table des imports. |
+| `/search` | Recherche | Filtres, DataTables, modal Détails et export CSV. |
+| `/history` | Historique | Recherches sauvegardées, tri, pagination et bouton « Relancer ». |
+| `/kibana` | Kibana | Iframe du dashboard `security-overview?embed=true`. |
+| `/admin` | Administration | Utilisateurs, paramètres, événements et IP bloquées. |
 | Route inconnue | 404 | Page « Page introuvable » avec retour à la console. |
 
 Le dashboard s’actualise automatiquement toutes les 60 secondes. Chaque page possède une fonction de nettoyage pour arrêter les timers et éviter les erreurs DOM lorsque l’utilisateur change de route rapidement.
@@ -128,12 +129,12 @@ La vue sécurité est accessible depuis la navigation et depuis une action rapid
 
 | Panneau | Implémentation frontend |
 |---|---|
-| A. Threat Activity Map | Carte Leaflet avec fond GeoJSON local, marqueurs circulaires bleus/jaunes/rouges, taille proportionnelle au nombre d’événements et popup IP/pays/action/tentatives. |
-| B. Top Impacted Entities | Donut Chart.js dérivé des services. |
-| C. Top Suspicious IP Addresses | Barres horizontales Chart.js des 10 IP les plus suspectes. |
-| D. Attack Classification | Donut Chart.js par type d’attaque. |
-| E. Security Activity Timeline | Courbe Chart.js sur 30 jours : authentifications réussies/échouées, intrusions et alertes critiques. |
-| F. Security Alerts | Tableau daté avec sévérité, origine et détail de l’événement. |
+| Carte des activités de menaces | Carte Leaflet avec fond GeoJSON local, marqueurs circulaires verts/bleus/oranges/rouges, taille proportionnelle au nombre d’événements et popup IP/pays/action/tentatives. |
+| Entités les plus ciblées | Donut Chart.js dérivé des services, avec palette bleu/violet/teal/orange/rouge adaptée au thème clair. |
+| IP suspectes | Barres horizontales Chart.js des 10 IP les plus suspectes. |
+| Classification des attaques | Donut Chart.js par type d’attaque, avec palette cohérente avec les sévérités. |
+| Chronologie de l'activité | Courbe Chart.js sur 30 jours : authentifications réussies/échouées, intrusions et alertes critiques. |
+| Alertes de sécurité | Tableau daté avec sévérité, origine et détail de l’événement. |
 
 Les événements importés et applicatifs sont distingués par un badge d’origine dans les popups et le tableau d’alertes. Les adresses privées ne sont pas géolocalisées : elles restent visibles dans les tableaux et graphiques, mais ne produisent pas de marqueur sur la carte.
 
@@ -143,36 +144,37 @@ Les événements importés et applicatifs sont distingués par un badge d’orig
 
 | Méthode / route | Type | Description |
 |---|---|---|
-| `GET /` | Web | Charge la console Jinja2. |
+| `GET /` | Web | Sert le document HTML du tableau de bord. |
 | `GET /ui` | Web | Redirection vers `/`. |
-| `#/dashboard` | SPA | Tableau de bord principal. |
-| `#/security` | SPA | Vue sécurité avec carte et graphiques. |
-| `#/upload` | SPA | Import de fichiers CSV, JSON et TXT. |
-| `#/search` | SPA | Recherche et consultation des logs. |
-| `#/history` | SPA | Historique des recherches. |
-| `#/kibana` | SPA | Dashboard Kibana intégré par iframe. |
-| `#/admin` | SPA | Administration de la plateforme. |
-| Toute autre route | SPA | Page 404 personnalisée. |
+| `GET /api/v1/ui/config` | API publique | Expose Kibana, limites d’upload et extensions autorisées. |
+| `GET /dashboard` | Web | Tableau de bord principal. |
+| `GET /security` | Web | Vue sécurité avec carte et graphiques. |
+| `GET /upload` | Web | Import de fichiers CSV, JSON et TXT. |
+| `GET /search` | Web | Recherche et consultation des logs. |
+| `GET /history` | Web | Historique des recherches. |
+| `GET /kibana` | Web | Dashboard Kibana intégré par iframe. |
+| `GET /admin` | Web | Administration de la plateforme. |
+| Toute autre route HTML | Web | Page 404 personnalisée. |
 
-Aucun endpoint API n’est ajouté dans ce sprint : le frontend consomme uniquement les routes déjà présentes.
+Le seul endpoint ajouté pour le frontend est `/api/v1/ui/config`, public et en lecture seule ; tous les autres appels consomment les routes API déjà présentes.
 
 ## Fonctionnement des flux principaux
 
 ### 1. Chargement et session
 
-1. Le navigateur charge `/` et le template Jinja2.
-2. Le template injecte `KIBANA_PUBLIC_URL`, `MAX_UPLOAD_MB`, `ASSET_VERSION` et les extensions autorisées.
+1. Le navigateur charge `/` et reçoit le document HTML du tableau de bord.
+2. `shell.js` appelle `/api/v1/ui/config` pour obtenir `KIBANA_PUBLIC_URL`, `MAX_UPLOAD_MB`, `ASSET_VERSION` et les extensions autorisées.
 3. `auth.js` tente de restaurer la session depuis le stockage local.
-4. Si aucun token valide n’existe, le formulaire de connexion est affiché.
+4. Si aucun token valide n’existe, le navigateur redirige vers `/login?next=<page>`.
 5. Après connexion, la navbar et les liens sont filtrés selon le rôle.
 
-### 2. Navigation SPA
+### 2. Navigation entre interfaces
 
-1. Le routeur lit `location.hash`.
-2. `renderCurrentRoute()` sélectionne la page correspondante.
-3. Le titre, le breadcrumb et l’élément actif de la navigation sont mis à jour.
-4. L’ancienne page est nettoyée pour arrêter timers et listeners.
-5. Une route inconnue rend la page 404 interne.
+1. Chaque interface possède sa propre URL réelle, par exemple `/security` ou `/search`.
+2. Le document HTML de l’interface charge uniquement son `index.js` et son `styles.css`.
+3. `shell.js` construit le titre, le breadcrumb et l’élément actif de la navigation.
+4. Chaque page expose sa fonction de nettoyage pour arrêter timers et listeners.
+5. Une route HTML inconnue est servie par `frontend/pages/notFound/index.html`.
 
 ### 3. Import via l’interface
 
@@ -189,7 +191,7 @@ Aucun endpoint API n’est ajouté dans ce sprint : le frontend consomme uniquem
 2. La page appelle la recherche existante et affiche les résultats dans DataTables.
 3. Le bouton « Détails » ouvre une modal complète.
 4. Le bouton « Exporter CSV » télécharge les résultats.
-5. Les dernières recherches sont affichées dans `#/history`.
+5. Les dernières recherches sont affichées dans `/history`.
 
 ### 5. Vue sécurité
 
@@ -201,9 +203,9 @@ Aucun endpoint API n’est ajouté dans ce sprint : le frontend consomme uniquem
 
 ### 6. Kibana et 404
 
-1. La page `#/kibana` affiche l’iframe du dashboard `security-overview?embed=true`.
-2. L’URL Kibana est fournie par `backend/app/api/ui.py` au template.
-3. Les routes HTML inconnues affichent `404.html`.
+1. La page `/kibana` affiche l’iframe du dashboard `security-overview?embed=true`.
+2. L’URL Kibana est fournie par `/api/v1/ui/config`.
+3. Les routes HTML inconnues affichent `frontend/pages/notFound/index.html`.
 4. Les routes `/api/*` et `/static/*` inconnues restent en JSON.
 
 ## Génération des preuves
@@ -245,7 +247,7 @@ Il génère notamment :
 
 ## Tests
 
-- `backend/tests/test_ui.py` vérifie le rendu du template, la présence des assets Leaflet/UI, la route `#/security` et les en-têtes de sécurité.
+- `backend/tests/test_ui.py` vérifie les documents HTML, la présence des assets Leaflet, l’endpoint de configuration et les en-têtes de sécurité.
 - `scripts/smoke_ui.py` valide dans Chrome : login, 5 KPI, graphique Chart.js instancié, carte Leaflet, 4 graphiques de sécurité, alertes, aperçu et upload via l’interface, recherche, modal Détails, historique, iframe Kibana, page 404 et absence d’erreurs JavaScript.
 - `docs/livrables/sprint-4/captures/smoke-results.json` confirme `console_clean: true`, `security_page: true`, `upload_completed: true` et `kibana_iframe: true`.
 

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>404 · Security Monitoring</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/datatables/dataTables.bootstrap5.min.css">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/pages/notFound/styles.css">
+  <link rel="stylesheet" href="/static/shared/theme.css">
+</head>
+<body>
+  <div id="flash-root" class="flash-root" aria-live="polite" aria-atomic="true"></div>
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+  <main class="not-found-page container py-5">
+    <div class="card shadow-lg mx-auto not-found-card">
+      <div class="card-body text-center">
+        <p class="eyebrow">Erreur 404</p>
+        <h1>Page introuvable</h1>
+        <p class="muted">La ressource demandée n'existe pas ou a été déplacée.</p>
+        <a class="btn btn-primary" href="/dashboard">Retour à la console</a>
+      </div>
+    </div>
+  </main>
+  <script src="/static/vendor/datatables/jquery.min.js"></script>
+  <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+  <script src="/static/vendor/datatables/dataTables.min.js"></script>
+  <script src="/static/vendor/datatables/dataTables.bootstrap5.min.js"></script>
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/static/pages/notFound/index.js"></script>
+</body>
+</html>

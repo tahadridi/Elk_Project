@@ -16,7 +16,7 @@ implémentés et vérifiés.
 | Ingestion CSV + JSON + TXT | Implémenté |
 | Normalisation ECS | Implémenté |
 | Séparation des lignes invalides (`logs-parse-errors-*`) | Implémenté |
-| Dashboard Kibana `Security Overview` (12 panneaux) | Implémenté |
+| Dashboard Kibana `Vue d'ensemble sécurité` (14 panneaux) | Implémenté |
 | API Flask / JWT / rôles | Implémenté |
 | MongoDB : utilisateurs, settings, uploads, historique, événements | Implémenté |
 | Redis : rate limiting, cache, révocation JWT, file d'upload | Implémenté |
@@ -38,8 +38,9 @@ Console web / API  ──> Flask ──> MongoDB / Redis
 - **Elasticsearch** : stockage, recherche, statistiques et état des uploads.
 - **Logstash** : quatre pipelines (`csv-ingest`, `json-ingest`, `txt-ingest`,
   `normalize`) déclarés dans `infra/logstash/pipelines.yml`.
-- **Kibana** : data views et dashboard `Security Overview` enrichi (timeline,
-  carte GeoIP, top IP, auto-refresh 60 s), intégré par iframe dans la console.
+- **Kibana** : data views et dashboard `Vue d'ensemble sécurité` enrichi
+  (KPI, timeline, répartitions, investigation, heatmap, auto-refresh 60 s),
+  intégré par iframe dans la console.
 - **MongoDB** : utilisateurs, paramètres, fichiers, historique et événements.
 - **Redis** : rate limiting, cache de recherche, révocation JWT et file d'upload.
 
@@ -130,7 +131,7 @@ Après `make demo` avec les paramètres par défaut :
 - `event.dataset` contient `csv` et `json`.
 - `log.level` contient `INFO`, `WARNING`, `ERROR` et `CRITICAL`.
 - Les IP publiques sont enrichies par GeoIP.
-- Kibana : **Dashboards → Security Overview**.
+- Kibana : **Dashboards → Vue d'ensemble sécurité**.
 - `make verify` se termine par :
   `RESULT: OK - Sprint 2 ingestion verified`.
 
@@ -175,7 +176,7 @@ Les captures sont dans `docs/livrables/sprint-4/captures/` (dont
 │   └── captures/        # preuves desktop/tablette/mobile
 ├── infra/
 │   ├── elasticsearch/   # templates + exemple de document
-│   ├── kibana/exports/  # dashboard Security Overview
+│   ├── kibana/exports/  # dashboard Vue d'ensemble sécurité
 │   └── logstash/        # pipelines CSV, JSON, normalize
 └── scripts/             # génération, init, dashboard, smoke UI, vérification
 ```

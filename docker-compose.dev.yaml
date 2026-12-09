@@ -1,0 +1,11 @@
+services:
+  webapp:
+    volumes:
+      - ./backend:/app
+      - ./frontend:/frontend
+      - ./data/input:/data/input
+      - ./infra/geoip:/data/geoip:ro
+    command: ["python", "-m", "flask", "--app", "wsgi:app", "run", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    environment:
+      - FLASK_DEBUG=1
+      - ASSET_VERSION=dev-${ASSET_VERSION:-local}

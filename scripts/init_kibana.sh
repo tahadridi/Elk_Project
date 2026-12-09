@@ -28,4 +28,4 @@ curl -fsS -X POST "$KIBANA/api/saved_objects/_import?overwrite=true" \
   --form file=@"$EXPORT"
 
 echo
-echo "Done. Open $KIBANA and go to Dashboards -> Security Overview."
+echo "Done. Open $KIBANA and go to Dashboards -> Vue d'ensemble sécurité."
